@@ -14,7 +14,6 @@ void Horace::move(Direction dir, float fieldWidth, float fieldHeight) {
     case Direction::Left:  bounds_.x -= step_; break;
     case Direction::Right: bounds_.x += step_; break;
     }
-    // не даём выйти за край поля
     bounds_.x = std::clamp(bounds_.x, 0.f, fieldWidth - bounds_.width);
     bounds_.y = std::clamp(bounds_.y, 0.f, fieldHeight - bounds_.height);
 }
@@ -24,4 +23,4 @@ void Horace::setPosition(float x, float y) {
     bounds_.y = y;
 }
 
-} // namespace horace
+}

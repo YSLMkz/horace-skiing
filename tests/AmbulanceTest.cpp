@@ -9,14 +9,13 @@ using horace::Rect;
 namespace {
 const Rect kPatient{400, 200, 40, 40};
 
-// Крутит скорую, пока не наступит нужный этап (не дольше 10 секунд)
 bool runUntilPhase(Ambulance& a, AmbulancePhase phase) {
     for (int i = 0; i < 1000 && a.phase() != phase; ++i) {
         a.update(0.01f);
     }
     return a.phase() == phase;
 }
-} // namespace
+}
 
 TEST(AmbulanceTest, IdleByDefault) {
     Ambulance a;
@@ -28,15 +27,15 @@ TEST(AmbulanceTest, ArrivesFromLeftInPatientsRow) {
     Ambulance a;
     a.call(kPatient, 800);
     EXPECT_EQ(a.phase(), AmbulancePhase::Arriving);
-    EXPECT_LT(a.bounds().x, 0.f);                 // за левым краем
-    EXPECT_FLOAT_EQ(a.bounds().y, kPatient.y);    // на той же полосе
+    EXPECT_LT(a.bounds().x, 0.f);
+    EXPECT_FLOAT_EQ(a.bounds().y, kPatient.y);
 }
 
 TEST(AmbulanceTest, StopsRightNextToPatient) {
     Ambulance a;
     a.call(kPatient, 800);
     ASSERT_TRUE(runUntilPhase(a, AmbulancePhase::Loading));
-    EXPECT_FLOAT_EQ(a.bounds().x + a.bounds().width, kPatient.x);  // бампер упёрся в Хораса
+    EXPECT_FLOAT_EQ(a.bounds().x + a.bounds().width, kPatient.x);
 }
 
 TEST(AmbulanceTest, WaitsWhileLoading) {

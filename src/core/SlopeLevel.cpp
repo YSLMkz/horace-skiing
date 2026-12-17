@@ -34,8 +34,6 @@ void SlopeLevel::addTree(float x, float y) {
 }
 
 void SlopeLevel::startRun(unsigned seed) {
-    // Генератор с seed: при одинаковом seed трасса всегда одинаковая —
-    // это удобно для отладки и тестов.
     std::mt19937 rng(seed);
     const float margin = kGateWidth / 2.f + 40.f;
     std::uniform_real_distribution<float> gateX(margin, kWidth - margin);
@@ -48,8 +46,6 @@ void SlopeLevel::startRun(unsigned seed) {
         addGate(firstGateY + i * kGateSpacing, gateX(rng));
     }
 
-    // Деревья — между воротами, не ближе 120 px к линии ворот,
-    // чтобы ворота всегда можно было проехать.
     std::uniform_real_distribution<float> treeOffset(120.f, kGateSpacing - 120.f - kTreeHeight);
     for (int i = 0; i < kGateCount; ++i) {
         const float segmentTop = firstGateY + i * kGateSpacing;
@@ -65,7 +61,6 @@ std::vector<SlopeEvent> SlopeLevel::update(float dt) {
         return events;
     }
 
-    // После удара о дерево лыжник немного лежит и не двигается
     if (crashTimer_ > 0.f) {
         crashTimer_ = std::max(0.f, crashTimer_ - dt);
         return events;
@@ -81,7 +76,7 @@ std::vector<SlopeEvent> SlopeLevel::update(float dt) {
     checkTrees(events);
 
     if (over_) {
-        return events;  // лыжи сломались — до финиша уже не доехали
+        return events;
     }
     if (skier_.y + skier_.height >= courseLength_) {
         over_ = true;
@@ -95,7 +90,6 @@ void SlopeLevel::checkGates(float prevBottom, std::vector<SlopeEvent>& events) {
     const float centerX = skier_.x + skier_.width / 2.f;
 
     for (Gate& gate : gates_) {
-        // Ворота считаются, когда низ лыжника пересёк линию ворот за этот кадр
         if (gate.resolved || prevBottom >= gate.y || bottom < gate.y) {
             continue;
         }
@@ -107,7 +101,7 @@ void SlopeLevel::checkGates(float prevBottom, std::vector<SlopeEvent>& events) {
 
 void SlopeLevel::checkTrees(std::vector<SlopeEvent>& events) {
     if (invincible_) {
-        return;  // демо-режим: проезжаем сквозь деревья
+        return;
     }
     for (Tree& tree : trees_) {
         if (tree.hit || !tree.bounds.intersects(skier_)) {
@@ -122,8 +116,8 @@ void SlopeLevel::checkTrees(std::vector<SlopeEvent>& events) {
             over_ = true;
             events.push_back(SlopeEvent::SkisBroken);
         }
-        return;  // за один кадр — не больше одного дерева
+        return;
     }
 }
 
-} // namespace horace
+}

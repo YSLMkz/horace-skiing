@@ -11,20 +11,13 @@
 
 namespace horace {
 
-// Проигрывает звуки бипера по событиям игры.
-// Звуки синтезируются один раз при запуске (beeper::makeSound) и хранятся в памяти.
-//
-// Важно: sf::Sound хранит указатель на свой sf::SoundBuffer, поэтому SoundPlayer
-// нельзя копировать — создайте один раз в main и не перемещайте.
 class SoundPlayer {
 public:
     SoundPlayer();
     SoundPlayer(const SoundPlayer&) = delete;
     SoundPlayer& operator=(const SoundPlayer&) = delete;
 
-    // Проиграть звуки для всех событий за кадр
     void handle(const std::vector<GameEvent>& events);
-    // Сирена играет по кругу, пока on == true
     void setSiren(bool on);
 
     void toggleMute();
@@ -33,8 +26,8 @@ public:
 private:
     void play(beeper::Sound sound);
 
-    static constexpr int kVoices = 8;  // сколько звуков может звучать одновременно
-    static constexpr float kVolume = 60.f;  // 0..100
+    static constexpr int kVoices = 8;
+    static constexpr float kVolume = 60.f;
 
     std::array<sf::SoundBuffer, static_cast<size_t>(beeper::Sound::Count)> buffers_;
     std::array<sf::Sound, kVoices> voices_;
@@ -43,4 +36,4 @@ private:
     bool muted_ = false;
 };
 
-} // namespace horace
+}

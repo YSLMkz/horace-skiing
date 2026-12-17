@@ -53,9 +53,9 @@ sudo apt install build-essential cmake git \
 ```bash
 cmake -S . -B build
 cmake --build build --config Release
-ctest --test-dir build -C Release          # тесты
-./build/horace                             # Linux/macOS
-build\Release\horace.exe                   # Windows (Visual Studio)
+ctest --test-dir build -C Release
+./build/horace
+build\Release\horace.exe
 ```
 
 Управление: на дороге стрелки — шаг; на склоне ← → — поворот, ↓ — быстрее.

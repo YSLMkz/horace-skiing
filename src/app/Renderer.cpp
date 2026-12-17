@@ -31,10 +31,6 @@ void drawRect(sf::RenderTarget& target, const Rect& r, sf::Color color) {
     target.draw(shape);
 }
 
-// Рисует текстуру, растянутую на прямоугольник r.
-// flipped — отразить по горизонтали (машина едет влево, а нарисована мордой вправо).
-// color — «перекрасить»: цвета картинки умножаются на него (белое станет color,
-// тёмное останется тёмным). Так один белый флажок становится красным или синим.
 void drawSprite(sf::RenderTarget& target, const sf::Texture& texture, const Rect& r, bool flipped,
                 sf::Color color = sf::Color::White) {
     sf::Sprite sprite(texture);
@@ -43,7 +39,7 @@ void drawSprite(sf::RenderTarget& target, const sf::Texture& texture, const Rect
     const float sx = r.width / static_cast<float>(size.x);
     const float sy = r.height / static_cast<float>(size.y);
     if (flipped) {
-        sprite.setScale(-sx, sy);         // отрицательный масштаб — зеркально
+        sprite.setScale(-sx, sy);
         sprite.setPosition(r.x + r.width, r.y);
     } else {
         sprite.setScale(sx, sy);
@@ -52,20 +48,17 @@ void drawSprite(sf::RenderTarget& target, const sf::Texture& texture, const Rect
     target.draw(sprite);
 }
 
-} // namespace
+}
 
 bool Renderer::loadFont(const std::string& path, bool pixelFont) {
     hasFont_ = font_.loadFromFile(path);
     if (hasFont_ && pixelFont) {
-        // Пиксельный шрифт нельзя сглаживать — иначе квадратные пиксели
-        // размоются в кашу. Размеры текста тогда берём кратными 8.
         font_.setSmooth(false);
     }
     return hasFont_;
 }
 
 bool Renderer::loadTextures(const std::string& dir) {
-    // Порядок важен: номер файла = номер модели машины (Car::model())
     const char* carFiles[RoadLevel::kCarModels] = {
         "car_red.png", "car_yellow.png", "car_blue.png", "van_green.png"};
 
@@ -80,13 +73,12 @@ bool Renderer::loadTextures(const std::string& dir) {
         carTextures_.push_back(texture);
     }
     if (!ok) {
-        carTextures_.clear();  // не хватает хоть одной — рисуем все машины прямоугольниками
+        carTextures_.clear();
     }
 
     hasAmbulanceTextures_ = ambulanceFrames_[0].loadFromFile(dir + "/ambulance_1.png") &&
                             ambulanceFrames_[1].loadFromFile(dir + "/ambulance_2.png");
 
-    // Необязательные спрайты: что нашлось — то и рисуем
     sprites_.clear();
     for (const char* name : {"hero_walk_1", "hero_walk_2", "hero_skis_1", "hero_skis_2", "hero_down",
                              "skier_straight", "skier_turn", "skier_crash",
@@ -111,12 +103,12 @@ void Renderer::draw(sf::RenderTarget& target, const Game& game) const {
 
     switch (game.state()) {
     case GameState::Menu:
-        drawRoad(target, game.road(), false);  // на фоне едут машины
+        drawRoad(target, game.road(), false);
         drawMenu(target, game);
         if (game.isDemoMode()) {
             drawText(target, "ДЕМО-РЕЖИМ", 8, 8, 16, false, kFlag);
         }
-        return;                                // без HUD
+        return;
     case GameState::Road:
         drawRoad(target, game.road());
         break;
@@ -124,7 +116,7 @@ void Renderer::draw(sf::RenderTarget& target, const Game& game) const {
         drawSlope(target, game.slope());
         break;
     case GameState::RunResults:
-        drawSlope(target, game.slope());  // склон «замер» на фоне
+        drawSlope(target, game.slope());
         drawRunResults(target, game);
         break;
     case GameState::EnterName:
@@ -138,7 +130,6 @@ void Renderer::draw(sf::RenderTarget& target, const Game& game) const {
     }
     drawHud(target, game);
     if (game.isDemoMode()) {
-        // под деньгами и очками, красным
         drawText(target, "ДЕМО-РЕЖИМ", 8, 80, 16, false, kFlag);
     }
 
@@ -160,24 +151,18 @@ void Renderer::drawPanel(sf::RenderTarget& target, const Rect& r) const {
 
 void Renderer::drawBlinkingText(sf::RenderTarget& target, const std::string& utf8, float x, float y,
                                 unsigned size) const {
-    // 0.6 с видно, 0.3 с нет
     if (std::fmod(clock_.getElapsedTime().asSeconds(), 0.9f) < 0.6f) {
         drawText(target, utf8, x, y, size, true);
     }
 }
 
 void Renderer::drawMenu(sf::RenderTarget& target, const Game& game) const {
-    // Размеры текста кратны 8 (размер «пикселя» шрифта Press Start 2P):
-    // 16 — обычный текст, 24 — крупный, 32 — заголовок.
-    // Шрифт широкий: строка при размере 16 вмещает ~40 символов на 640 px.
     const float cx = RoadLevel::kWidth / 2;
     drawPanel(target, Rect{56, 56, 688, 488});
 
     drawText(target, "HORACE GOES SKIING", cx, 80, 32, true);
     drawText(target, "аналог игры для ZX Spectrum, 1982", cx, 128, 16, true);
 
-    // Как в «демо-режиме» игровых автоматов: правила и таблица рекордов
-    // сменяют друг друга каждые 7 секунд
     const bool showScores = !game.highScores().empty() &&
                             static_cast<int>(clock_.getElapsedTime().asSeconds() / 7.f) % 2 == 1;
     if (showScores) {
@@ -211,9 +196,6 @@ void Renderer::drawHighScoreTable(sf::RenderTarget& target, const HighScores& ta
         drawText(target, "Рекордов пока нет", RoadLevel::kWidth / 2, y + 40, 16, true);
         return;
     }
-    // Шрифт моноширинный, поэтому столбцы выравниваем пробелами:
-    // " 1. ИМЯ.....   1234"
-    // ширина строки: 3 + 1 + 8 + 7 = 19 символов по 16 px — ставим по центру
     const float rowWidth = 19 * 16.f;
     const float left = std::round((RoadLevel::kWidth - rowWidth) / 2);
     for (size_t i = 0; i < entries.size(); ++i) {
@@ -244,7 +226,6 @@ void Renderer::drawEnterName(sf::RenderTarget& target, const Game& game) const {
     drawText(target, "Введите имя:", cx, 296, 16, true);
     drawRect(target, Rect{cx - 152, 328, 304, 40}, kText);
     drawRect(target, Rect{cx - 148, 332, 296, 32}, sf::Color(250, 250, 255));
-    // мигающий курсор «_» в конце имени
     const bool cursorOn = std::fmod(clock_.getElapsedTime().asSeconds(), 0.8f) < 0.5f;
     const bool full = utf8::length(game.nameInput()) >= HighScores::kMaxNameLength;
     drawText(target, game.nameInput() + (cursorOn && !full ? "_" : ""), cx - 136, 340, 16);
@@ -300,8 +281,6 @@ void Renderer::drawGameOver(sf::RenderTarget& target, const Game& game) const {
 void Renderer::drawRoad(sf::RenderTarget& target, const RoadLevel& road, bool withPlayer) const {
     const float cell = RoadLevel::kCell;
 
-    // асфальт (строки 4..10): пунктир между полосами одного направления,
-    // двойная сплошная посередине (строка 7) — между встречными
     drawRect(target, Rect{0, 4 * cell, RoadLevel::kWidth, 7 * cell}, kAsphalt);
     for (float row : {5.f, 9.f}) {
         for (float x = 0; x < RoadLevel::kWidth; x += 2 * cell) {
@@ -311,7 +290,6 @@ void Renderer::drawRoad(sf::RenderTarget& target, const RoadLevel& road, bool wi
     drawRect(target, Rect{0, 7 * cell + cell / 2 - 6, RoadLevel::kWidth, 3}, kCenterLine);
     drawRect(target, Rect{0, 7 * cell + cell / 2 + 3, RoadLevel::kWidth, 3}, kCenterLine);
 
-    // лавка проката с дверью
     const Rect& shop = road.shop();
     if (const sf::Texture* t = sprite("shop")) {
         drawSprite(target, *t, shop, false);
@@ -333,7 +311,6 @@ void Renderer::drawRoad(sf::RenderTarget& target, const RoadLevel& road, bool wi
         drawAmbulance(target, road.ambulance());
     }
 
-    // Подсказки короткие: герой стоит внизу по центру, текст не должен до него доставать
     const char* hint = road.hasSkis() ? "Лыжи есть! Вниз!" : "Иди к лавке за лыжами";
     if (road.ambulance().isActive()) {
         hint = "Ой! Едет скорая, это будет стоить $10";
@@ -352,26 +329,21 @@ void Renderer::drawCar(sf::RenderTarget& target, const Car& car) const {
 
 void Renderer::drawHorace(sf::RenderTarget& target, const RoadLevel& road) const {
     if (road.isHoraceInAmbulance()) {
-        return;  // уже внутри скорой
+        return;
     }
     const Rect& hb = road.horace().bounds();
 
-    // Картинка героя крупнее его клетки (48x48 вместо 40x40): немного выступает
-    // вверх и в стороны, а столкновения по-прежнему считаются по клетке 40x40.
-    // Так герой лучше смотрится рядом с машинами, а сбивают его по-честному.
     const Rect look{hb.x - 4, hb.y - 8, hb.width + 8, hb.height + 8};
 
     if (road.isHoraceKnockedDown()) {
         if (const sf::Texture* t = sprite("hero_down")) {
             drawSprite(target, *t, look, false);
         } else {
-            // лежит на дороге: плоский прямоугольник внизу клетки
             drawRect(target, Rect{hb.x - 4, hb.y + hb.height - 14, hb.width + 8, 14}, kHorace);
             if (road.hasSkis()) {
                 drawRect(target, Rect{hb.x - 10, hb.y + hb.height - 4, hb.width + 20, 4}, kSkis);
             }
         }
-        // «звёздочки» над головой мигают
         const float t = road.ambulance().time();
         const sf::Color star(255, 220, 40);
         for (int i = 0; i < 3; ++i) {
@@ -383,8 +355,6 @@ void Renderer::drawHorace(sf::RenderTarget& target, const RoadLevel& road) const
         return;
     }
 
-    // Анимация шага: Хорас ходит по клеткам, и с каждым шагом сумма его клеток
-    // по x и y меняет чётность — значит, кадры 1 и 2 чередуются сами собой
     const int frame = static_cast<int>((hb.x + hb.y) / RoadLevel::kCell) % 2;
     const char* name = road.hasSkis() ? (frame ? "hero_skis_2" : "hero_skis_1")
                                       : (frame ? "hero_walk_2" : "hero_walk_1");
@@ -394,7 +364,6 @@ void Renderer::drawHorace(sf::RenderTarget& target, const RoadLevel& road) const
     }
     drawRect(target, hb, kHorace);
     if (road.hasSkis()) {
-        // лыжи на плече — две синие полоски
         drawRect(target, Rect{hb.x - 6, hb.y + 8, hb.width + 12, 5}, kSkis);
         drawRect(target, Rect{hb.x - 6, hb.y + 16, hb.width + 12, 5}, kSkis);
     }
@@ -402,14 +371,12 @@ void Renderer::drawHorace(sf::RenderTarget& target, const RoadLevel& road) const
 
 void Renderer::drawAmbulance(sf::RenderTarget& target, const Ambulance& ambulance) const {
     const Rect& r = ambulance.bounds();
-    // Мигалка: каждые 0.15 секунды меняем кадр — это и есть анимация
     const int frame = static_cast<int>(ambulance.time() / 0.15f) % 2;
 
     if (hasAmbulanceTextures_) {
         drawSprite(target, ambulanceFrames_[frame], r, false);
         return;
     }
-    // запасной вариант без текстур
     drawRect(target, r, sf::Color(235, 235, 235));
     drawRect(target, Rect{r.x + 28, r.y + 8, 8, 24}, kFlag);
     drawRect(target, Rect{r.x + 20, r.y + 16, 24, 8}, kFlag);
@@ -417,13 +384,10 @@ void Renderer::drawAmbulance(sf::RenderTarget& target, const Ambulance& ambulanc
 }
 
 void Renderer::drawSlope(sf::RenderTarget& target, const SlopeLevel& slope) const {
-    // Всё на склоне хранится в мировых координатах.
-    // Чтобы нарисовать на экране, вычитаем положение камеры по y.
     const float cam = slope.cameraY();
     auto toScreen = [cam](Rect r) { r.y -= cam; return r; };
     auto visible = [cam](float worldY) { return worldY > cam - 60 && worldY < cam + SlopeLevel::kScreenHeight + 60; };
 
-    // финишная линия — чёрно-белые клетки
     if (visible(slope.courseLength())) {
         const float y = slope.courseLength() - cam;
         for (int i = 0; i * 20 < SlopeLevel::kWidth; ++i) {
@@ -433,8 +397,6 @@ void Renderer::drawSlope(sf::RenderTarget& target, const SlopeLevel& slope) cons
         drawText(target, "ФИНИШ", SlopeLevel::kWidth / 2, y + 28, 32, true);
     }
 
-    // ворота: два флажка, как в оригинале — пары по очереди красные и синие;
-    // пропущенные ворота сереют
     const auto& gates = slope.gates();
     for (size_t i = 0; i < gates.size(); ++i) {
         const Gate& gate = gates[i];
@@ -442,24 +404,22 @@ void Renderer::drawSlope(sf::RenderTarget& target, const SlopeLevel& slope) cons
         sf::Color flag = i % 2 == 0 ? kFlag : kFlagBlue;
         if (gate.resolved && !gate.passed) flag = sf::Color(160, 160, 160);
         if (const sf::Texture* t = sprite("flag")) {
-            // белый флажок 8x16, увеличенный вдвое; древко — на краю ворот
             for (float x : {gate.leftX - 3, gate.rightX - 3}) {
                 drawSprite(target, *t, toScreen(Rect{x, gate.y - 32, 16, 32}), false, flag);
             }
             continue;
         }
         for (float x : {gate.leftX - 4, gate.rightX - 4}) {
-            drawRect(target, toScreen(Rect{x + 3, gate.y - 30, 2, 30}), sf::Color(60, 60, 60));  // древко
-            drawRect(target, toScreen(Rect{x + 5, gate.y - 30, 14, 10}), flag);                 // флажок
+            drawRect(target, toScreen(Rect{x + 3, gate.y - 30, 2, 30}), sf::Color(60, 60, 60));
+            drawRect(target, toScreen(Rect{x + 5, gate.y - 30, 14, 10}), flag);
         }
     }
 
-    // деревья: зелёный треугольник + ствол
     for (const Tree& tree : slope.trees()) {
         if (!visible(tree.bounds.y)) continue;
         const Rect r = toScreen(tree.bounds);
         const sf::Texture* t = sprite(tree.hit ? "tree_hit" : "tree");
-        if (!t) t = sprite("tree");  // задетой ёлки может не быть — тогда обычная
+        if (!t) t = sprite("tree");
         if (t) {
             drawSprite(target, *t, r, false);
             continue;
@@ -473,8 +433,6 @@ void Renderer::drawSlope(sf::RenderTarget& target, const SlopeLevel& slope) cons
         drawRect(target, Rect{r.x + r.width / 2 - 3, r.y + r.height - 8, 6, 8}, kShopDoor);
     }
 
-    // лыжник: упал / поворачивает / едет прямо. Поворот нарисован вправо,
-    // влево — тот же спрайт, отражённый зеркально.
     const Rect s = toScreen(slope.skier());
     const char* skierName = slope.isCrashed()     ? "skier_crash"
                             : slope.steer() != 0  ? "skier_turn"
@@ -484,14 +442,12 @@ void Renderer::drawSlope(sf::RenderTarget& target, const SlopeLevel& slope) cons
     if (skierTexture) {
         drawSprite(target, *skierTexture, s, !slope.isCrashed() && slope.steer() < 0);
     } else {
-        // запасной вариант: тело + две лыжи вниз; после удара о дерево — серый
         drawRect(target, Rect{s.x + 3, s.y, s.width - 6, s.height - 6},
                  slope.isCrashed() ? sf::Color(150, 150, 150) : kHorace);
         drawRect(target, Rect{s.x + 2, s.y + 4, 4, s.height}, kSkis);
         drawRect(target, Rect{s.x + s.width - 6, s.y + 4, 4, s.height}, kSkis);
     }
 
-    // состояние лыж: «Лыжи:» и квадратики — целые залиты, сломанные пустые
     drawText(target, "Лыжи:", SlopeLevel::kWidth - 176, 12, 16);
     for (int i = 0; i < SlopeLevel::kMaxDamage; ++i) {
         const Rect box{SlopeLevel::kWidth - 88 + i * 24.f, 10, 16, 16};
@@ -514,16 +470,14 @@ void Renderer::drawText(sf::RenderTarget& target, const std::string& utf8, float
     if (!hasFont_) {
         return;
     }
-    // Исходники в UTF-8, поэтому русский текст переводим через fromUtf8
     sf::Text text(sf::String::fromUtf8(utf8.begin(), utf8.end()), font_, size);
     text.setFillColor(color);
     if (centered) {
         const sf::FloatRect b = text.getLocalBounds();
         text.setOrigin(std::round(b.left + b.width / 2.f), 0.f);
     }
-    // Целые координаты: при дробных пиксельный шрифт рисуется неровно
     text.setPosition(std::round(x), std::round(y));
     target.draw(text);
 }
 
-} // namespace horace
+}

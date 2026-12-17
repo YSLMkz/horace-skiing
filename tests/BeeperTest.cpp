@@ -9,7 +9,6 @@ using namespace horace::beeper;
 
 namespace {
 
-// Сколько раз волна «перепрыгнула» снизу вверх — это и есть число периодов
 int risingEdges(const Samples& s, size_t from = 0, size_t to = SIZE_MAX) {
     to = std::min(to, s.size());
     int edges = 0;
@@ -26,7 +25,7 @@ bool isOneBit(const Samples& s) {
     return true;
 }
 
-} // namespace
+}
 
 TEST(BeeperTest, LengthMatchesSeconds) {
     EXPECT_EQ(square(440, 440, 0.5f).size(), static_cast<size_t>(kSampleRate / 2));
@@ -66,7 +65,6 @@ TEST(BeeperTest, AppendJoinsSounds) {
     EXPECT_EQ(a.size(), before + silence(0.1f).size());
 }
 
-// Главное свойство бипера: у динамика только два положения (и тишина)
 TEST(BeeperTest, AllGameSoundsAreOneBitAndNotTooLong) {
     for (int i = 0; i < static_cast<int>(Sound::Count); ++i) {
         const Samples s = makeSound(static_cast<Sound>(i));
@@ -77,9 +75,7 @@ TEST(BeeperTest, AllGameSoundsAreOneBitAndNotTooLong) {
 }
 
 TEST(BeeperTest, ChordSwitchesBetweenNotes) {
-    // аккорд из двух далёких нот: в первой и второй половине переключения
-    // частота разная, а за всю секунду — примерно среднее
-    const Samples s = chord({200, 2000}, 1.f, 2);  // 0.5 c — 200 Гц, 0.5 c — 2000 Гц
+    const Samples s = chord({200, 2000}, 1.f, 2);
     const size_t half = s.size() / 2;
     EXPECT_NEAR(risingEdges(s, 0, half), 100, 2);
     EXPECT_NEAR(risingEdges(s, half), 1000, 2);

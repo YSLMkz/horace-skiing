@@ -13,7 +13,6 @@ using horace::RoadLevel;
 
 namespace {
 
-// Новая игра, уже начатая из меню (Enter), с пустой дорогой
 Game gameWithEmptyRoad() {
     Game game;
     game.confirm();
@@ -33,7 +32,6 @@ void walk(Game& game, Direction dir, int steps) {
     }
 }
 
-// Крутит игру мелкими шагами, пока не изменятся деньги или не кончится игра
 void runUntilMoneyChanges(Game& game) {
     const int before = game.money();
     for (int i = 0; i < 1000 && game.money() == before && game.state() != GameState::GameOver; ++i) {
@@ -41,7 +39,6 @@ void runUntilMoneyChanges(Game& game) {
     }
 }
 
-// Машина стоит на старте — Хораса сбивают раз за разом, пока не кончатся деньги
 void loseAllMoney(Game& game) {
     putCarOnHorace(game);
     for (int i = 0; i < 10000 && game.state() != GameState::GameOver; ++i) {
@@ -49,19 +46,17 @@ void loseAllMoney(Game& game) {
     }
 }
 
-// Сколько шагов от старта до лавки и от двери лавки до склона — из размеров поля
 const int kRowsBottomToShop = static_cast<int>(
     (RoadLevel::kBottomY - (RoadLevel::kShopHeight - RoadLevel::kCell)) / RoadLevel::kCell);
 const int kRowsDoorToBottom = static_cast<int>(
     (RoadLevel::kBottomY - RoadLevel::kShopDoorY) / RoadLevel::kCell);
 
-// Довести игру до склона: дойти до лавки, взять лыжи, спуститься вниз
 void goToSlope(Game& game) {
     walk(game, Direction::Up, kRowsBottomToShop);
     walk(game, Direction::Down, kRowsDoorToBottom);
 }
 
-} // namespace
+}
 
 TEST(GameTest, StartsInMenu) {
     Game game;
@@ -95,9 +90,9 @@ TEST(GameTest, TrafficMovesInMenuBackground) {
 TEST(GameTest, AmbulanceIsPaidOnlyAfterItLeaves) {
     Game game = gameWithEmptyRoad();
     putCarOnHorace(game);
-    game.update(0.f);                       // сбили — скорая только выехала
+    game.update(0.f);
     EXPECT_EQ(game.money(), Game::kStartMoney);
-    runUntilMoneyChanges(game);             // скорая уехала — заплатили
+    runUntilMoneyChanges(game);
     EXPECT_EQ(game.money(), Game::kStartMoney - Game::kAmbulanceFee);
     EXPECT_EQ(game.state(), GameState::Road);
 }
@@ -119,7 +114,7 @@ TEST(GameTest, ReachingShopRentsSkis) {
 TEST(GameTest, SkisAreRentedOnlyOnce) {
     Game game = gameWithEmptyRoad();
     walk(game, Direction::Up, kRowsBottomToShop);
-    walk(game, Direction::Up, 3);  // топчемся у лавки
+    walk(game, Direction::Up, 3);
     EXPECT_EQ(game.money(), Game::kStartMoney - Game::kSkiPrice);
 }
 
@@ -142,7 +137,7 @@ TEST(GameTest, AfterRunWithIntactSkisHoraceIsAtShopWithSkis) {
     goToSlope(game);
     const int moneyBefore = game.money();
     game.finishRun(false);
-    EXPECT_EQ(game.state(), GameState::RunResults);  // сначала итоги
+    EXPECT_EQ(game.state(), GameState::RunResults);
     game.confirm();
     EXPECT_EQ(game.state(), GameState::Road);
     EXPECT_TRUE(game.road().hasSkis());
@@ -158,7 +153,7 @@ TEST(GameTest, AfterRunWithBrokenSkisMustRentAgain) {
     game.confirm();
     EXPECT_FALSE(game.road().hasSkis());
 
-    walk(game, Direction::Up, 1);  // шаг от двери в лавку
+    walk(game, Direction::Up, 1);
     EXPECT_TRUE(game.road().hasSkis());
     EXPECT_EQ(game.money(), moneyBefore - Game::kSkiPrice);
 }
@@ -178,13 +173,9 @@ TEST(GameTest, CannotMoveAfterGameOver) {
     EXPECT_FLOAT_EQ(game.road().horace().bounds().y, y);
 }
 
-// ---------------------------------------------------------------------------
-// Склон
-// ---------------------------------------------------------------------------
 
 namespace {
 
-// Крутит игру, пока она на склоне (не дольше maxSeconds)
 void rideWhileOnSlope(Game& game, float maxSeconds = 60.f) {
     for (float t = 0; t < maxSeconds && game.state() == GameState::Slope; t += 0.01f) {
         game.update(0.01f);
@@ -195,7 +186,7 @@ float skierCenterX(const Game& game) {
     return game.slope().skier().x + game.slope().skier().width / 2.f;
 }
 
-} // namespace
+}
 
 TEST(GameTest, ReachingSlopeGeneratesCourse) {
     Game game = gameWithEmptyRoad();
@@ -256,16 +247,13 @@ TEST(GameTest, EachRunHasNewCourse) {
     goToSlope(game);
     const float firstGateX = game.slope().gates()[0].leftX;
     game.finishRun(false);
-    game.confirm();           // экран итогов -> дорога
-    game.road().clearCars();  // после заезда трафик на дороге начинается заново — убираем
-    walk(game, Direction::Down, kRowsDoorToBottom);  // лыжи целы — сразу вниз
+    game.confirm();
+    game.road().clearCars();
+    walk(game, Direction::Down, kRowsDoorToBottom);
     ASSERT_EQ(game.state(), GameState::Slope);
     EXPECT_NE(game.slope().gates()[0].leftX, firstGateX);
 }
 
-// ---------------------------------------------------------------------------
-// События (по ним app играет звуки)
-// ---------------------------------------------------------------------------
 
 namespace {
 
@@ -275,7 +263,6 @@ bool has(const std::vector<GameEvent>& events, GameEvent e) {
     return std::find(events.begin(), events.end(), e) != events.end();
 }
 
-// Крутит игру и собирает все события, пока не появится нужное (не дольше maxSeconds)
 std::vector<GameEvent> collectUntil(Game& game, GameEvent wanted, float maxSeconds = 60.f) {
     std::vector<GameEvent> all;
     for (float t = 0; t < maxSeconds && !has(all, wanted); t += 0.01f) {
@@ -285,7 +272,7 @@ std::vector<GameEvent> collectUntil(Game& game, GameEvent wanted, float maxSecon
     return all;
 }
 
-} // namespace
+}
 
 TEST(GameEventsTest, StepMakesEvent) {
     Game game = gameWithEmptyRoad();
@@ -295,7 +282,7 @@ TEST(GameEventsTest, StepMakesEvent) {
 
 TEST(GameEventsTest, NoStepEventWhenBlockedByEdge) {
     Game game = gameWithEmptyRoad();
-    game.moveHorace(Direction::Down);  // уже в самом низу — не сдвинется
+    game.moveHorace(Direction::Down);
     EXPECT_TRUE(game.takeEvents().empty());
 }
 
@@ -323,8 +310,8 @@ TEST(GameEventsTest, GatesMakeEvents) {
     Game game = gameWithEmptyRoad();
     goToSlope(game);
     game.slope().startEmptyRun(10000);
-    game.slope().addGate(300, skierCenterX(game));        // по курсу
-    game.slope().addGate(600, skierCenterX(game) + 300);  // сбоку
+    game.slope().addGate(300, skierCenterX(game));
+    game.slope().addGate(600, skierCenterX(game) + 300);
     game.takeEvents();
     const auto events = collectUntil(game, GameEvent::GateMissed);
     EXPECT_TRUE(has(events, GameEvent::GatePassed));
@@ -357,13 +344,9 @@ TEST(GameEventsTest, GameOverMakesEvent) {
     EXPECT_TRUE(has(collectUntil(game, GameEvent::GameOver), GameEvent::GameOver));
 }
 
-// ---------------------------------------------------------------------------
-// Правила оригинала: штраф за ворота, деньги за очки, пауза
-// ---------------------------------------------------------------------------
 
 namespace {
 
-// Склон с count воротами подряд точно по курсу (через каждые 100 px)
 void slopeWithGatesAhead(Game& game, int count, float firstY = 300) {
     game.slope().startEmptyRun(firstY + count * 100.f + 100000.f);
     for (int i = 0; i < count; ++i) {
@@ -375,13 +358,13 @@ void rideSeconds(Game& game, float seconds) {
     for (float t = 0; t < seconds; t += 0.01f) game.update(0.01f);
 }
 
-} // namespace
+}
 
 TEST(GameRulesTest, MissedGateCostsPoints) {
     Game game = gameWithEmptyRoad();
     goToSlope(game);
     slopeWithGatesAhead(game, 2);
-    game.slope().addGate(600, skierCenterX(game) + 300);  // третьи — сбоку
+    game.slope().addGate(600, skierCenterX(game) + 300);
     rideSeconds(game, 3.f);
     EXPECT_EQ(game.score(), 2 * Game::kGatePoints - Game::kGatePenalty);
 }
@@ -399,7 +382,7 @@ TEST(GameRulesTest, Every1000PointsGivesCash) {
     Game game = gameWithEmptyRoad();
     goToSlope(game);
     const int moneyBefore = game.money();
-    const int gates = Game::kPointsForCash / Game::kGatePoints;  // ровно на 1000 очков
+    const int gates = Game::kPointsForCash / Game::kGatePoints;
     slopeWithGatesAhead(game, gates);
     game.takeEvents();
     const auto events = collectUntil(game, GameEvent::BonusMoney);
@@ -416,11 +399,11 @@ TEST(GameRulesTest, SameThousandIsNotPaidTwice) {
     const int gates = Game::kPointsForCash / Game::kGatePoints;
     slopeWithGatesAhead(game, gates);
     const float afterLast = 300 + gates * 100.f;
-    game.slope().addGate(afterLast, skierCenterX(game) + 300);        // пропуск: 1000 -> 990
-    game.slope().addGate(afterLast + 100, skierCenterX(game));        // снова 1000
+    game.slope().addGate(afterLast, skierCenterX(game) + 300);
+    game.slope().addGate(afterLast + 100, skierCenterX(game));
     rideSeconds(game, (afterLast + 300) / horace::SlopeLevel::kDownSpeed);
     EXPECT_EQ(game.score(), Game::kPointsForCash);
-    EXPECT_EQ(game.money(), moneyBefore + Game::kCashBonus);  // заплатили один раз
+    EXPECT_EQ(game.money(), moneyBefore + Game::kCashBonus);
 }
 
 TEST(GameRulesTest, PauseFreezesGame) {
@@ -429,10 +412,10 @@ TEST(GameRulesTest, PauseFreezesGame) {
     game.togglePause();
     EXPECT_TRUE(game.isPaused());
     game.update(1.f);
-    EXPECT_FLOAT_EQ(game.road().cars()[0].bounds().x, 0.f);  // машина стоит
+    EXPECT_FLOAT_EQ(game.road().cars()[0].bounds().x, 0.f);
     const float y = game.road().horace().bounds().y;
     game.moveHorace(Direction::Up);
-    EXPECT_FLOAT_EQ(game.road().horace().bounds().y, y);     // Хорас стоит
+    EXPECT_FLOAT_EQ(game.road().horace().bounds().y, y);
 }
 
 TEST(GameRulesTest, UnpauseContinues) {
@@ -451,19 +434,16 @@ TEST(GameRulesTest, CannotPauseAfterGameOver) {
     EXPECT_FALSE(game.isPaused());
 }
 
-// ---------------------------------------------------------------------------
-// Итоги заезда и конец игры
-// ---------------------------------------------------------------------------
 
 TEST(RunResultsTest, StatsAreCounted) {
     Game game = gameWithEmptyRoad();
     goToSlope(game);
     game.slope().startEmptyRun(1500);
     const float cx = skierCenterX(game);
-    game.slope().addGate(300, cx);          // пройдём
-    game.slope().addGate(500, cx);          // пройдём
-    game.slope().addGate(700, cx + 300);    // пропустим
-    game.slope().addTree(game.slope().skier().x, 900);  // врежемся
+    game.slope().addGate(300, cx);
+    game.slope().addGate(500, cx);
+    game.slope().addGate(700, cx + 300);
+    game.slope().addTree(game.slope().skier().x, 900);
     rideWhileOnSlope(game);
     ASSERT_EQ(game.state(), GameState::RunResults);
     const horace::RunStats& r = game.lastRun();
@@ -530,20 +510,16 @@ TEST(GameOverTest, EnterDoesNothingDuringPlay) {
     EXPECT_EQ(game.state(), GameState::Road);
 }
 
-// ---------------------------------------------------------------------------
-// Рекорды: ввод имени после конца игры
-// ---------------------------------------------------------------------------
 
 namespace {
 
-// Игра, в которой набрали очки за один заезд, а потом спустили все деньги на скорую
 Game gameOverWithPoints() {
     Game game = gameWithEmptyRoad();
     goToSlope(game);
     game.slope().startEmptyRun(1000);
     game.slope().addGate(300, skierCenterX(game));
-    rideWhileOnSlope(game);  // ворота + финиш
-    game.confirm();          // итоги -> дорога (у лавки, лыжи целы)
+    rideWhileOnSlope(game);
+    game.confirm();
     game.road().clearCars();
     loseAllMoney(game);
     return game;
@@ -553,7 +529,7 @@ void type(Game& game, const std::u32string& text) {
     for (char32_t c : text) game.typeNameChar(c);
 }
 
-} // namespace
+}
 
 TEST(HighScoreGameTest, GoodResultAsksForName) {
     Game game = gameOverWithPoints();
@@ -570,13 +546,13 @@ TEST(HighScoreGameTest, ZeroScoreSkipsNameEntry) {
 TEST(HighScoreGameTest, TypingAndBackspace) {
     Game game = gameOverWithPoints();
     type(game, U"MAXX");
-    game.typeNameChar(8);  // Backspace
+    game.typeNameChar(8);
     EXPECT_EQ(game.nameInput(), "MAX");
 }
 
 TEST(HighScoreGameTest, RussianNameAndLengthLimit) {
     Game game = gameOverWithPoints();
-    type(game, U"Тимур-2007!!");  // '!' не принимается, остальное — до 8 букв
+    type(game, U"Тимур-2007!!");
     EXPECT_EQ(game.nameInput(), "Тимур-20");
 }
 
@@ -604,8 +580,8 @@ TEST(HighScoreGameTest, EmptyNameBecomesPlayer) {
 TEST(HighScoreGameTest, TableSurvivesNewGame) {
     Game game = gameOverWithPoints();
     type(game, U"MAX");
-    game.confirm();  // сохранили
-    game.confirm();  // в меню — новая игра
+    game.confirm();
+    game.confirm();
     EXPECT_EQ(game.state(), GameState::Menu);
     EXPECT_EQ(game.score(), 0);
     ASSERT_EQ(game.highScores().entries().size(), 1u);
@@ -623,7 +599,6 @@ TEST(HighScoreGameTest, WeakResultDoesNotAskNameWhenTableFull) {
     for (int i = 0; i < 10; ++i) {
         game.highScores().add(horace::ScoreEntry{"PRO", 100000, 9});
     }
-    // набрали немного очков и проиграли
     goToSlope(game);
     game.slope().startEmptyRun(1000);
     rideWhileOnSlope(game);
@@ -633,15 +608,12 @@ TEST(HighScoreGameTest, WeakResultDoesNotAskNameWhenTableFull) {
     EXPECT_EQ(game.state(), GameState::GameOver);
 }
 
-// ---------------------------------------------------------------------------
-// Демо-режим: 5 нажатий «ё» подряд
-// ---------------------------------------------------------------------------
 
 namespace {
 void pressDemo(Game& game, int times) {
     for (int i = 0; i < times; ++i) game.pressDemoKey();
 }
-} // namespace
+}
 
 TEST(DemoModeTest, OffByDefault) {
     Game game;
@@ -664,10 +636,10 @@ TEST(DemoModeTest, FourPressesAreNotEnough) {
 TEST(DemoModeTest, SlowPressesDoNotCount) {
     Game game;
     pressDemo(game, 3);
-    game.update(Game::kDemoPressGap + 0.5f);  // задумались
+    game.update(Game::kDemoPressGap + 0.5f);
     pressDemo(game, 2);
     EXPECT_FALSE(game.isDemoMode());
-    pressDemo(game, 3);  // теперь 5 быстрых подряд
+    pressDemo(game, 3);
     EXPECT_TRUE(game.isDemoMode());
 }
 
@@ -690,15 +662,15 @@ TEST(DemoModeTest, CarsDoNotHitInDemoMode) {
 }
 
 TEST(DemoModeTest, CanWalkThroughTrafficToTheShop) {
-    Game game;  // обычный трафик, без очистки дороги
+    Game game;
     game.confirm();
     pressDemo(game, Game::kDemoPresses);
     for (int i = 0; i < kRowsBottomToShop; ++i) {
         game.moveHorace(Direction::Up);
-        game.update(0.3f);  // медленно, машины успевают наехать
+        game.update(0.3f);
     }
     EXPECT_TRUE(game.road().hasSkis());
-    EXPECT_EQ(game.money(), Game::kStartMoney - Game::kSkiPrice);  // только прокат
+    EXPECT_EQ(game.money(), Game::kStartMoney - Game::kSkiPrice);
 }
 
 TEST(DemoModeTest, TreesDoNotBreakSkisInDemoMode) {
@@ -715,11 +687,11 @@ TEST(DemoModeTest, TreesDoNotBreakSkisInDemoMode) {
 
 TEST(DemoModeTest, StaysOnAfterNewGame) {
     Game game = gameWithEmptyRoad();
-    loseAllMoney(game);           // без демо-режима проиграли
+    loseAllMoney(game);
     pressDemo(game, Game::kDemoPresses);
-    game.confirm();               // новая игра — меню
+    game.confirm();
     EXPECT_TRUE(game.isDemoMode());
-    game.confirm();               // на дорогу
+    game.confirm();
     putCarOnHorace(game);
     game.update(0.1f);
     EXPECT_FALSE(game.road().ambulance().isActive());

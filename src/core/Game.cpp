@@ -10,7 +10,7 @@ void Game::confirm() {
     switch (state_) {
     case GameState::Menu:
         state_ = GameState::Road;
-        road_.startFromBottom();  // пока было меню, по дороге просто ездили машины
+        road_.startFromBottom();
         emit(GameEvent::Confirm);
         break;
     case GameState::RunResults:
@@ -22,7 +22,6 @@ void Game::confirm() {
         emit(GameEvent::Confirm);
         break;
     case GameState::GameOver: {
-        // Всё с нуля — снова стартовое меню. Но рекорды и демо-режим сохраняем!
         HighScores keep = std::move(highScores_);
         const bool demo = demoMode_;
         *this = Game();
@@ -33,12 +32,12 @@ void Game::confirm() {
     }
     case GameState::Road:
     case GameState::Slope:
-        break;  // во время игры Enter ничего не делает
+        break;
     }
 }
 
 std::vector<GameEvent> Game::takeEvents() {
-    return std::exchange(events_, {});  // отдать список и оставить пустой
+    return std::exchange(events_, {});
 }
 
 void Game::moveHorace(Direction dir) {
@@ -70,8 +69,6 @@ void Game::addScore(int points) {
     if (score_ < 0) {
         score_ = 0;
     }
-    // Порог только растёт: если очки отняли штрафом и снова набрали,
-    // за ту же тысячу второй раз не платим
     while (score_ >= nextCashAt_) {
         money_ += kCashBonus;
         nextCashAt_ += kPointsForCash;
@@ -80,7 +77,6 @@ void Game::addScore(int points) {
 }
 
 void Game::pressDemoKey() {
-    // Слишком долгая пауза между нажатиями — считаем заново
     if (sinceDemoPress_ > kDemoPressGap) {
         demoPresses_ = 0;
     }
@@ -100,13 +96,13 @@ void Game::applyDemoMode(bool on) {
 }
 
 void Game::update(float dt) {
-    sinceDemoPress_ += dt;  // считаем и на паузе, и в меню
+    sinceDemoPress_ += dt;
     if (paused_) {
         return;
     }
     switch (state_) {
     case GameState::Menu:
-        road_.update(dt);  // фон меню: по дороге ездят машины (Хорас стоит на тротуаре)
+        road_.update(dt);
         break;
     case GameState::Road:
         updateRoad(dt);
@@ -123,8 +119,8 @@ void Game::update(float dt) {
 
 void Game::updateRoad(float dt) {
     switch (road_.update(dt)) {
-    case RoadEvent::HitByCar:      emit(GameEvent::Crash); break;  // скорая уже едет
-    case RoadEvent::AmbulanceLeft: payAmbulance(); break;  // скорая уехала — платим по счёту
+    case RoadEvent::HitByCar:      emit(GameEvent::Crash); break;
+    case RoadEvent::AmbulanceLeft: payAmbulance(); break;
     case RoadEvent::ReachedShop:   rentSkis();     break;
     case RoadEvent::ReachedSlope:  startSlope();   break;
     case RoadEvent::None:          break;
@@ -141,12 +137,12 @@ void Game::updateSlope(float dt) {
             break;
         case SlopeEvent::MissedGate:
             ++run_.gatesMissed;
-            emit(GameEvent::GateMissed);  // в оригинале — предупреждающий сигнал и штраф
+            emit(GameEvent::GateMissed);
             addScore(-kGatePenalty);
             break;
         case SlopeEvent::HitTree:
             ++run_.treesHit;
-            emit(GameEvent::TreeHit);     // урон лыжам SlopeLevel считает сам
+            emit(GameEvent::TreeHit);
             break;
         case SlopeEvent::Finished:
             run_.finished = true;
@@ -164,7 +160,7 @@ void Game::updateSlope(float dt) {
 
 void Game::startSlope() {
     state_ = GameState::Slope;
-    slope_.startRun(nextCourseSeed_++);  // каждый заезд — новая трасса
+    slope_.startRun(nextCourseSeed_++);
     run_ = RunStats{};
     runStartScore_ = score_;
     runStartMoney_ = money_;
@@ -188,9 +184,8 @@ void Game::continueAfterResults() {
     state_ = GameState::Road;
     road_.placeAtShop();
     if (!lastRun_.skisBroken) {
-        road_.giveSkis();  // лыжи целы — сразу идём обратно к склону
+        road_.giveSkis();
     }
-    // сломаны — Хорас стоит у двери лавки и должен зайти за новыми
 }
 
 void Game::payAmbulance() {
@@ -214,7 +209,6 @@ void Game::gameOver() {
     money_ = 0;
     paused_ = false;
     lastRank_ = -1;
-    // Попал в таблицу рекордов — сначала спросим имя
     state_ = highScores_.qualifies(score_) ? GameState::EnterName : GameState::GameOver;
     nameInput_.clear();
     emit(GameEvent::GameOver);
@@ -224,13 +218,13 @@ void Game::typeNameChar(char32_t c) {
     if (state_ != GameState::EnterName) {
         return;
     }
-    if (c == 8) {  // Backspace
+    if (c == 8) {
         utf8::popBack(nameInput_);
         return;
     }
     const bool latin = (c >= U'A' && c <= U'Z') || (c >= U'a' && c <= U'z');
     const bool digit = c >= U'0' && c <= U'9';
-    const bool cyrillic = (c >= 0x0410 && c <= 0x044F) || c == 0x0401 || c == 0x0451;  // А-я, Ё, ё
+    const bool cyrillic = (c >= 0x0410 && c <= 0x044F) || c == 0x0401 || c == 0x0451;
     const bool other = c == U' ' || c == U'-' || c == U'_';
     if ((latin || digit || cyrillic || other) && utf8::length(nameInput_) < HighScores::kMaxNameLength) {
         utf8::append(nameInput_, c);
@@ -243,4 +237,4 @@ void Game::saveHighScore() {
     emit(GameEvent::HighScoreAdded);
 }
 
-} // namespace horace
+}

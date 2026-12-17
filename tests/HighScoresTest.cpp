@@ -25,7 +25,7 @@ HighScores fullTable() {
     return tableWith({1000, 900, 800, 700, 600, 500, 400, 300, 200, 100});
 }
 
-} // namespace
+}
 
 TEST(HighScoresTest, EmptyByDefault) {
     HighScores t;
@@ -63,12 +63,12 @@ TEST(HighScoresTest, KeepsOnlyTopTen) {
     HighScores t = fullTable();
     EXPECT_EQ(t.add(ScoreEntry{"NEW", 650, 1}), 4);
     ASSERT_EQ(t.entries().size(), HighScores::kMaxEntries);
-    EXPECT_EQ(t.entries().back().score, 200);  // 100 вылетел
+    EXPECT_EQ(t.entries().back().score, 200);
 }
 
 TEST(HighScoresTest, LowScoreDoesNotGetIntoFullTable) {
     HighScores t = fullTable();
-    EXPECT_FALSE(t.qualifies(100));  // нужно строго больше последнего
+    EXPECT_FALSE(t.qualifies(100));
     EXPECT_EQ(t.rankFor(50), -1);
     EXPECT_EQ(t.add(ScoreEntry{"LOW", 50, 1}), -1);
     EXPECT_EQ(t.entries().back().score, 100);
@@ -97,16 +97,16 @@ TEST(HighScoresTest, WriteThenReadGivesSameTable) {
 TEST(HighScoresTest, ReadSkipsBrokenLinesAndComments) {
     std::istringstream in(
         "# комментарий\n"
-        "500;2;ANNA\r\n"        // файл с Windows
+        "500;2;ANNA\r\n"
         "мусор\n"
         "abc;1;BAD\n"
-        "0;1;ZERO\n"            // ноль очков не рекорд
+        "0;1;ZERO\n"
         "900;4;BORIS\n"
         "\n");
     HighScores t;
     t.read(in);
     ASSERT_EQ(t.entries().size(), 2u);
-    EXPECT_EQ(t.entries()[0].name, "BORIS");  // заодно отсортировано
+    EXPECT_EQ(t.entries()[0].name, "BORIS");
     EXPECT_EQ(t.entries()[1].name, "ANNA");
 }
 
@@ -130,16 +130,16 @@ TEST(HighScoresTest, LoadMissingFileGivesEmptyTable) {
 
 TEST(HighScoresTest, NameIsCleanedUp) {
     EXPECT_EQ(HighScores::sanitizeName("  MAX  "), "MAX");
-    EXPECT_EQ(HighScores::sanitizeName("A;B\nC"), "ABC");       // ';' сломал бы файл
+    EXPECT_EQ(HighScores::sanitizeName("A;B\nC"), "ABC");
     EXPECT_EQ(HighScores::sanitizeName(""), "ИГРОК");
     EXPECT_EQ(HighScores::sanitizeName("   "), "ИГРОК");
     EXPECT_EQ(HighScores::sanitizeName("ABCDEFGHIJK"), "ABCDEFGH");
-    EXPECT_EQ(HighScores::sanitizeName("Александровна"), "Александ");  // 8 букв, а не 8 байт
+    EXPECT_EQ(HighScores::sanitizeName("Александровна"), "Александ");
 }
 
 TEST(Utf8Test, LengthCountsLettersNotBytes) {
     EXPECT_EQ(horace::utf8::length("ABC"), 3u);
-    EXPECT_EQ(horace::utf8::length("Жук"), 3u);  // 6 байт, 3 буквы
+    EXPECT_EQ(horace::utf8::length("Жук"), 3u);
 }
 
 TEST(Utf8Test, AppendAndPopRussianLetter) {
@@ -150,6 +150,6 @@ TEST(Utf8Test, AppendAndPopRussianLetter) {
     horace::utf8::popBack(s);
     EXPECT_EQ(s, "A");
     horace::utf8::popBack(s);
-    horace::utf8::popBack(s);  // из пустой строки — ничего страшного
+    horace::utf8::popBack(s);
     EXPECT_TRUE(s.empty());
 }

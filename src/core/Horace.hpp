@@ -6,8 +6,6 @@ namespace horace {
 
 enum class Direction { Up, Down, Left, Right };
 
-// Главный герой. На дороге ходит шагами (как в оригинале),
-// не может выйти за пределы поля.
 class Horace {
 public:
     Horace(float size, float step);
@@ -22,4 +20,4 @@ private:
     float step_;
 };
 
-} // namespace horace
+}

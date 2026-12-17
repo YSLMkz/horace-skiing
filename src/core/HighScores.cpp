@@ -8,15 +8,11 @@
 
 namespace horace {
 
-// ---------------------------------------------------------------------------
-// UTF-8
-// ---------------------------------------------------------------------------
 namespace utf8 {
 
 namespace {
-// Байты-«продолжения» в UTF-8 выглядят как 10xxxxxx
 bool isContinuation(unsigned char byte) { return (byte & 0xC0) == 0x80; }
-} // namespace
+}
 
 size_t length(const std::string& s) {
     size_t count = 0;
@@ -49,15 +45,12 @@ void popBack(std::string& s) {
         s.pop_back();
     }
     if (!s.empty()) {
-        s.pop_back();  // первый байт символа
+        s.pop_back();
     }
 }
 
-} // namespace utf8
+}
 
-// ---------------------------------------------------------------------------
-// HighScores
-// ---------------------------------------------------------------------------
 
 bool HighScores::qualifies(int score) const {
     if (score <= 0) {
@@ -70,7 +63,6 @@ int HighScores::rankFor(int score) const {
     if (!qualifies(score)) {
         return -1;
     }
-    // Встаём перед первым, у кого очков строго меньше
     for (size_t i = 0; i < entries_.size(); ++i) {
         if (entries_[i].score < score) {
             return static_cast<int>(i);
@@ -99,7 +91,6 @@ std::string HighScores::sanitizeName(const std::string& name) {
             clean += ch;
         }
     }
-    // пробелы по краям не нужны
     const size_t first = clean.find_first_not_of(' ');
     if (first == std::string::npos) {
         return "ИГРОК";
@@ -124,12 +115,11 @@ void HighScores::read(std::istream& in) {
     std::string line;
     while (std::getline(in, line)) {
         if (!line.empty() && line.back() == '\r') {
-            line.pop_back();  // файл мог быть сохранён на Windows
+            line.pop_back();
         }
         if (line.empty() || line[0] == '#') {
             continue;
         }
-        // очки;заезды;имя — испорченные строки просто пропускаем
         std::istringstream fields(line);
         ScoreEntry e;
         char sep1 = 0;
@@ -144,7 +134,6 @@ void HighScores::read(std::istream& in) {
         e.name = sanitizeName(e.name);
         entries_.push_back(std::move(e));
     }
-    // Файл могли поправить руками — наводим порядок
     std::stable_sort(entries_.begin(), entries_.end(),
                      [](const ScoreEntry& a, const ScoreEntry& b) { return a.score > b.score; });
     if (entries_.size() > kMaxEntries) {
@@ -171,4 +160,4 @@ bool HighScores::load(const std::string& path) {
     return true;
 }
 
-} // namespace horace
+}

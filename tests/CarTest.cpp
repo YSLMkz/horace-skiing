@@ -13,13 +13,13 @@ TEST(CarTest, MovesBySpeedTimesDt) {
 
 TEST(CarTest, WrapsFromRightToLeft) {
     Car car(Rect{790, 0, 80, 40}, 100.f);
-    car.update(1.f, 800);  // x = 890 > 800 — уехала
+    car.update(1.f, 800);
     EXPECT_FLOAT_EQ(car.bounds().x, -80);
 }
 
 TEST(CarTest, WrapsFromLeftToRight) {
     Car car(Rect{-70, 0, 80, 40}, -100.f);
-    car.update(1.f, 800);  // правый край < 0 — уехала
+    car.update(1.f, 800);
     EXPECT_FLOAT_EQ(car.bounds().x, 800);
 }
 
@@ -44,9 +44,9 @@ TEST(CarTest, ChangesLaneSmoothly) {
     car.changeLane(240, 70.f);
     EXPECT_TRUE(car.isChangingLane());
     car.update(0.1f, 800);
-    EXPECT_GT(car.bounds().y, 160);   // уже едет вниз…
-    EXPECT_LT(car.bounds().y, 240);   // …но ещё не доехала
-    EXPECT_FLOAT_EQ(car.speed(), 50.f);  // и пока со старой скоростью
+    EXPECT_GT(car.bounds().y, 160);
+    EXPECT_LT(car.bounds().y, 240);
+    EXPECT_FLOAT_EQ(car.speed(), 50.f);
 }
 
 TEST(CarTest, TakesNewSpeedInNewLane) {
@@ -58,7 +58,7 @@ TEST(CarTest, TakesNewSpeedInNewLane) {
 
 TEST(CarTest, StopsExactlyInNewLane) {
     Car car(Rect{0, 240, 80, 40}, 50.f);
-    car.changeLane(160, 50.f);  // вверх
+    car.changeLane(160, 50.f);
     for (int i = 0; i < 100; ++i) car.update(0.05f, 800);
     EXPECT_FLOAT_EQ(car.bounds().y, 160);
     EXPECT_FALSE(car.isChangingLane());

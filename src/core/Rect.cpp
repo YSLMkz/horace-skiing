@@ -7,4 +7,4 @@ bool Rect::intersects(const Rect& other) const {
            y < other.y + other.height && other.y < y + height;
 }
 
-} // namespace horace
+}

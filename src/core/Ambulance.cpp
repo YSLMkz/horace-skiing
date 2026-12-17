@@ -6,9 +6,7 @@ void Ambulance::call(const Rect& patient, float fieldWidth) {
     phase_ = AmbulancePhase::Arriving;
     fieldWidth_ = fieldWidth;
     time_ = 0.f;
-    // Появляется из-за левого края на той же полосе, где лежит Хорас
     bounds_ = Rect{-kWidth, patient.y + patient.height - kHeight, kWidth, kHeight};
-    // Останавливается так, чтобы передний бампер упёрся в Хораса
     targetX_ = patient.x - kWidth;
 }
 
@@ -46,4 +44,4 @@ bool Ambulance::update(float dt) {
     return false;
 }
 
-} // namespace horace
+}

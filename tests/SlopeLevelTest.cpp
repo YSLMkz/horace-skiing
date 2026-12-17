@@ -14,7 +14,6 @@ bool contains(const std::vector<SlopeEvent>& events, SlopeEvent e) {
     return std::find(events.begin(), events.end(), e) != events.end();
 }
 
-// Едет вниз маленькими шагами, пока не случится нужное событие (или не кончится время)
 bool rideUntil(SlopeLevel& slope, SlopeEvent wanted, float maxSeconds = 60.f) {
     for (float t = 0; t < maxSeconds; t += 0.01f) {
         if (contains(slope.update(0.01f), wanted)) {
@@ -28,7 +27,7 @@ float skierCenterX(const SlopeLevel& slope) {
     return slope.skier().x + slope.skier().width / 2.f;
 }
 
-} // namespace
+}
 
 TEST(SlopeLevelTest, SkierMovesDown) {
     SlopeLevel slope;
@@ -74,7 +73,7 @@ TEST(SlopeLevelTest, CameraFollowsSkier) {
 TEST(SlopeLevelTest, GateRightInFrontIsPassed) {
     SlopeLevel slope;
     slope.startEmptyRun(10000);
-    slope.addGate(300, skierCenterX(slope));  // ворота точно по курсу
+    slope.addGate(300, skierCenterX(slope));
     EXPECT_TRUE(rideUntil(slope, SlopeEvent::PassedGate));
     EXPECT_TRUE(slope.gates()[0].passed);
 }
@@ -82,7 +81,7 @@ TEST(SlopeLevelTest, GateRightInFrontIsPassed) {
 TEST(SlopeLevelTest, GateToTheSideIsMissed) {
     SlopeLevel slope;
     slope.startEmptyRun(10000);
-    slope.addGate(300, skierCenterX(slope) + 300);  // ворота сильно правее
+    slope.addGate(300, skierCenterX(slope) + 300);
     EXPECT_TRUE(rideUntil(slope, SlopeEvent::MissedGate));
     EXPECT_FALSE(slope.gates()[0].passed);
 }
@@ -103,13 +102,13 @@ TEST(SlopeLevelTest, GateIsCountedOnlyOnce) {
 TEST(SlopeLevelTest, TreeDamagesSkisAndStopsSkier) {
     SlopeLevel slope;
     slope.startEmptyRun(10000);
-    slope.addTree(slope.skier().x, 300);  // дерево точно по курсу
+    slope.addTree(slope.skier().x, 300);
     EXPECT_TRUE(rideUntil(slope, SlopeEvent::HitTree));
     EXPECT_EQ(slope.damage(), 1);
     EXPECT_TRUE(slope.isCrashed());
 
     const float y = slope.skier().y;
-    slope.update(SlopeLevel::kCrashTime / 2);  // лежим — не едем
+    slope.update(SlopeLevel::kCrashTime / 2);
     EXPECT_FLOAT_EQ(slope.skier().y, y);
 }
 
@@ -130,7 +129,7 @@ TEST(SlopeLevelTest, SameTreeHurtsOnlyOnce) {
     slope.startEmptyRun(10000);
     slope.addTree(slope.skier().x, 300);
     rideUntil(slope, SlopeEvent::HitTree);
-    rideUntil(slope, SlopeEvent::HitTree, 3.f);  // проезжаем дальше
+    rideUntil(slope, SlopeEvent::HitTree, 3.f);
     EXPECT_EQ(slope.damage(), 1);
 }
 
@@ -149,7 +148,7 @@ TEST(SlopeLevelTest, ReachingFinishEndsRun) {
     slope.startEmptyRun(1000);
     EXPECT_TRUE(rideUntil(slope, SlopeEvent::Finished));
     EXPECT_TRUE(slope.isOver());
-    EXPECT_TRUE(slope.update(1.f).empty());  // после финиша ничего не происходит
+    EXPECT_TRUE(slope.update(1.f).empty());
 }
 
 TEST(SlopeLevelTest, GeneratedCourseHasGatesTreesAndFinishAfterLastGate) {
